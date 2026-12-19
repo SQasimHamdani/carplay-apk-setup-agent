@@ -13,6 +13,7 @@ from .adb import Adb, AdbError, PolicyError, find_adb, subprocess_runner
 from .tools import install_platform_tools
 from .apps import APPS
 from .detect import assess, detect
+from .diagnose import MAX_BYTES, analyze, render as render_diagnosis
 from .errors import explain
 from .fetch import FetchError, fetch_app, http_open, verified_record
 import shutil
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PANELS = ROOT / "panels"
 DOWNLOADS = ROOT / "downloads"
 BACKUPS = ROOT / "backups"
+REPORTS = ROOT / "reports"
 USAGE_ERROR = 64
 PACKAGES = tuple(app["package"] for app in APPS.values() if app["package"])
 
@@ -65,6 +67,9 @@ def _parser() -> argparse.ArgumentParser:
     auto.add_argument("--app", choices=["diplay"], default="diplay")
     device_command("status", "show whether the app is installed, its version and granted permissions").add_argument(
         "app", choices=list(APPS), nargs="?", default="diplay")
+    diagnose = device_command("diagnose", "read a DiPlay diagnostic report and explain what is wrong")
+    diagnose.add_argument("report", nargs="?", type=Path, help="a saved report (.txt); omit it and use --from-panel to fetch the newest")
+    diagnose.add_argument("--from-panel", action="store_true", help="copy the newest report from the panel's Download/DiPlay folder")
     get_adb = commands.add_parser("get-adb", help="download Google's platform-tools (adb) next to this repo")
     get_adb.add_argument("--yes", action="store_true", help="really download it")
     stick = commands.add_parser("stick", help="put the verified APK and instructions on a USB drive (no laptop link needed)")
@@ -92,7 +97,7 @@ def _connect(args, make_runner: Callable[[str], Callable], sleep: Callable[[floa
     if not path:
         return _fail("adb was not found. Run 'python panelctl.py get-adb --yes' to download it, or pass --adb PATH. "
                      "See docs/CONNECTING.md.")
-    adb = Adb(make_runner(path), args.serial, PACKAGES, DOWNLOADS)
+    adb = Adb(make_runner(path), args.serial, PACKAGES, DOWNLOADS, REPORTS)
     waited = 0
     while True:
         devices = adb.devices()
@@ -113,7 +118,7 @@ def _connect(args, make_runner: Callable[[str], Callable], sleep: Callable[[floa
         hint = ("Look at the panel's screen and tap Allow on the USB debugging prompt (tick 'always allow')."
                 if devices[0][1] == "unauthorized" else "Unplug, replug and try again.")
         return _fail(f"the device is '{devices[0][1]}'. {hint}")
-    return Adb(make_runner(path), devices[0][0], PACKAGES, DOWNLOADS)
+    return Adb(make_runner(path), devices[0][0], PACKAGES, DOWNLOADS, REPORTS)
 
 
 def main(argv: Optional[Sequence[str]] = None, make_runner: Callable = subprocess_runner,
@@ -162,6 +167,10 @@ def _dispatch(args, make_runner, opener) -> int:
         return 0
     if args.command == "stick":
         return _stick(args, opener)
+    if args.command == "diagnose" and args.report is not None:
+        return _diagnose_file(args.report)
+    if args.command == "diagnose" and not args.from_panel:
+        return _fail("give a report file, or use --from-panel to fetch the newest one", USAGE_ERROR)
     if args.command == "install-skill":
         return _install_skill(args)
     if args.command == "auto":
@@ -178,6 +187,8 @@ def _device_command(args, adb: Adb) -> int:
         return 0
     if args.command == "status":
         return _status(args.app, adb)
+    if args.command == "diagnose":
+        return _diagnose_panel(adb)
     info = detect(adb)
     if args.command == "detect":
         for key, value in info.items():
@@ -358,3 +369,32 @@ def _install_skill(args) -> int:
     target.write_text(text, encoding="utf-8")
     _say(f"Skill installed: {target}")
     return 0
+
+
+def _diagnose_file(path: Path) -> int:
+    try:
+        if path.stat().st_size > MAX_BYTES:
+            return _fail("that file is too large to be a DiPlay report")
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError as problem:
+        return _fail(f"cannot read {path}: {problem.strerror}")
+    print(render_diagnosis(*analyze(text)), end="")
+    return 0
+
+
+def _diagnose_panel(adb: Adb) -> int:
+    from .adb import REPORT_DIR_ON_PANEL, REPORT_NAME
+
+    try:
+        listing = adb.run("shell", "ls", "-t", REPORT_DIR_ON_PANEL)
+    except AdbError:
+        listing = ""
+    names = [line.strip() for line in listing.splitlines() if REPORT_NAME.match(line.strip())]
+    if not names:
+        return _fail("no DiPlay report was found on the panel. In DiPlay open Settings, Diagnostics, Save diagnostic report "
+                     "right after the problem, then run this again.")
+    REPORTS.mkdir(exist_ok=True)
+    target = REPORTS / names[0]
+    adb.run("pull", f"{REPORT_DIR_ON_PANEL}/{names[0]}", str(target))
+    _say(f"Copied {names[0]} to {REPORTS} (it may contain private details; do not share it unread).")
+    return _diagnose_file(target)

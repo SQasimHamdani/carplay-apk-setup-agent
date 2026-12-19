@@ -60,6 +60,7 @@ python panelctl.py stick E:\
 | `fetch diplay` | Downloads the newest official release and checks its SHA-256. |
 | `install [--yes]` | Installs the verified file (an update keeps settings). |
 | `status` | Is it installed, which version, which permissions. |
+| `diagnose [REPORT.txt] [--from-panel]` | Reads a DiPlay diagnostic report (or fetches the newest from the panel) and explains the cause, citing the DiPlay issue where its author diagnosed it. |
 | `launch`, `uninstall [--yes]` | Open or remove an approved app. |
 | `backup` | Saves the list of installed apps. |
 | `stick DRIVE` | Puts the verified APK and instructions on a USB drive. |
@@ -88,8 +89,8 @@ python panelctl.py stick E:\
 
 ## Roadmap and future vision
 
-Done in v0.1.0: safe adb wrapper, verified downloads (checked end to end against the real DiPlay release), one-command setup, plain-language install-failure messages, playbook, skill, profiles,
-and a weekly check that DiPlay's and DiAuto's release layout still works with `fetch`.
+Done so far: safe adb wrapper, verified downloads (checked end to end against the real DiPlay release), one-command setup, plain-language install-failure messages, playbook, skill, profiles,
+a weekly check that DiPlay's and DiAuto's release layout still works with `fetch`, and `diagnose`, which turns DiPlay's own published diagnoses (slow hardware decoder behind green or pink pictures, a panel that refuses the iPhone's Bluetooth service, wireless music speed swings) into a plain answer from a saved report.
 
 Where this is going, in order of value:
 1. **Real results.** The project is only as good as its panel record. A tester programme and an easy way to turn a `report` into a verified profile, so a beginner can see "my car, my panel: worked, here is how".

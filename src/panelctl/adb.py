@@ -16,6 +16,8 @@ PACKAGE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 PROPERTY = re.compile(r"^[a-z][a-z0-9._]*$")
 SERIAL = re.compile(r"^[A-Za-z0-9._:\-]+$")
 TIMEOUT = 120
+REPORT_DIR_ON_PANEL = "/sdcard/Download/DiPlay"
+REPORT_NAME = re.compile(r"^DiPlay[A-Za-z0-9._\-]*\.txt$")
 
 # Permissions the approved apps document needing. Nothing else can be granted through this tool.
 GRANTABLE = (
@@ -44,6 +46,8 @@ def _shell_allowed(rest: Sequence[str], packages: Sequence[str]) -> bool:
     if list(rest) in (["wm", "size"], ["wm", "density"], ["pm", "list", "packages"], ["pm", "list", "packages", "-3"],
                       ["pm", "list", "features"]):
         return True
+    if list(rest) == ["ls", "-t", REPORT_DIR_ON_PANEL]:  # list DiPlay's own report folder, newest first
+        return True
     if rest[:2] == ["pm", "grant"] and len(rest) == 4:
         return rest[2] in packages and rest[3] in GRANTABLE
     if rest[:2] == ["pm", "path"] or rest[:2] == ["dumpsys", "package"]:
@@ -53,7 +57,8 @@ def _shell_allowed(rest: Sequence[str], packages: Sequence[str]) -> bool:
     return False
 
 
-def check_policy(args: Sequence[str], packages: Sequence[str] = (), apk_dir: Optional[Path] = None) -> None:
+def check_policy(args: Sequence[str], packages: Sequence[str] = (), apk_dir: Optional[Path] = None,
+                 report_dir: Optional[Path] = None) -> None:
     """Raise PolicyError unless ``args`` (without any -s serial prefix) is an allowed adb command."""
     args = list(args)
     ok = False
@@ -66,6 +71,12 @@ def check_policy(args: Sequence[str], packages: Sequence[str] = (), apk_dir: Opt
         ok = path.suffix == ".apk" and (apk_dir is None or apk_dir.resolve() in path.resolve().parents)
     elif args[:1] == ["uninstall"] and len(args) == 2:
         ok = args[1] in packages
+    elif args[:1] == ["pull"] and len(args) == 3 and report_dir is not None:
+        # Only DiPlay's own diagnostic report files, only into the reports folder.
+        source, target = args[1], Path(args[2])
+        name = source.rsplit("/", 1)[-1]
+        ok = (source == f"{REPORT_DIR_ON_PANEL}/{name}" and bool(REPORT_NAME.match(name))
+              and report_dir.resolve() in target.resolve().parents)
     if not ok:
         raise PolicyError("adb " + " ".join(args[:3]) + (" ..." if len(args) > 3 else "") + " is not an allowed command")
 
@@ -102,13 +113,14 @@ class Adb:
     """Runs allowed adb commands through ``runner`` (a real adb, or a fake one in tests)."""
 
     def __init__(self, runner: Runner, serial: Optional[str] = None, packages: Sequence[str] = (),
-                 apk_dir: Optional[Path] = None):
+                 apk_dir: Optional[Path] = None, report_dir: Optional[Path] = None):
         if serial is not None and not SERIAL.match(serial):
             raise PolicyError("the device name has unexpected characters")
         self._runner, self.serial, self.packages, self.apk_dir = runner, serial, tuple(packages), apk_dir
+        self.report_dir = report_dir
 
     def run(self, *args: str) -> str:
-        check_policy(args, self.packages, self.apk_dir)
+        check_policy(args, self.packages, self.apk_dir, self.report_dir)
         prefix = ["-s", self.serial] if self.serial and args[0] not in ("devices", "version", "start-server") else []
         return self._runner([*prefix, *args])
 

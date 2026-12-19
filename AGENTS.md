@@ -71,7 +71,9 @@ approve "Trust this computer / CarPlay" on the iPhone and any USB or VPN prompt 
 ### 8. Check, together
 Ask the person to confirm each, and write down the answer: picture shows; touch works; music plays through the car speakers; navigation voice works; a phone call or Siri hears them; steering-wheel buttons, if they care.
 
-### 9. If something is wrong, change one thing at a time (docs/TROUBLESHOOTING.md)
+### 9. If something is wrong: diagnose first, then change one thing at a time (docs/TROUBLESHOOTING.md)
+Ask the person to open DiPlay, Settings, Diagnostics, **Save diagnostic report** right after the problem, then run `python panelctl.py diagnose --from-panel` (or `diagnose FILE` for a saved file).
+It explains the cause in plain words and cites the DiPlay issue where the author made that diagnosis. "No known cause" is a valid answer, not a failure: then use the list below. Reports can hold private details; never paste one anywhere unread.
 Order: cable and port; close other projection apps; reconnect; picture colour problem; stutter; wireless. After each change, ask what happened and keep notes.
 
 ### 10. Wireless is a bonus

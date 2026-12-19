@@ -1,3 +1,3 @@
 """panelctl: safe, scripted steps for setting up phone projection on an Android car panel."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

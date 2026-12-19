@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semant
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+### Added
+- `panelctl diagnose`: reads a DiPlay diagnostic report (a file, or the newest one pulled from the panel) and explains the cause using diagnoses DiPlay's author has published:
+  a slow hardware video decoder (flat green, pink or grey picture), a panel that refuses the iPhone's Bluetooth service (wireless cannot start), and wireless music speed swings from lost Wi-Fi packets.
+  Each finding quotes scrubbed evidence lines and links the DiPlay issue it comes from. Checked against a real public report; a rule that wrongly fired on it was tightened and is now a must-not-fire test.
+- Two new, strictly limited adb commands: list DiPlay's own report folder, and pull a `DiPlay*.txt` report from it into `reports/`.
+
 ## [0.1.0] - 2026-12-19
 ### Added
 - `panelctl`: one-command setup (`auto`), safe adb wrapper with an allowed-command list, verified downloads, panel profiles, `status`, `stick`, `get-adb`, `install-skill`.
