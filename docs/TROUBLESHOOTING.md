@@ -8,10 +8,19 @@ Change **one thing at a time** and test after each. Names of settings can differ
 - Close any other projection app, unlock the iPhone, tap Trust, and approve prompts on both screens.
 - Replug after opening DiPlay. Reported by the app's author: if wired CarPlay drops every few seconds, reduce iPhone charging in DiPlay's USB settings.
 
-## Pink, grey or green picture
-Reported fix from a Suzuki Swift owner (a community report, not verified by this project): open DiPlay's settings with a 3-finger swipe down, go to Advanced, turn ON the
-HEVC software decoder; under Display set resolution 100%, 60 FPS, physical size automatic; save and reconnect.
-Note that DiPlay's own docs advise 30 fps with HEVC off as the default and say 60 fps and HEVC demand more of the hardware, so if the picture then stutters, step back to 30 fps and a lower resolution.
+## Pink, grey or green picture (sound works, picture is a flat colour)
+**What it usually is.** DiPlay's author has diagnosed several of these (issues [#1099](https://github.com/shihabal3amri/DiPlay/issues/1099), [#1328](https://github.com/shihabal3amri/DiPlay/issues/1328),
+[#1079](https://github.com/shihabal3amri/DiPlay/issues/1079)) as the panel's **hardware video decoder** not producing a picture, not a cable or Wi-Fi fault: the iPhone's video arrives fine, but frames take
+hundreds of milliseconds to come out of the decoder. Lowering the resolution did not help in those reports.
+
+**What the community has reported.** A Suzuki Swift owner (a public video; not verified by this project) fixed a pink, grey or green picture like this: open DiPlay's settings with a 3-finger swipe down, go to Advanced,
+turn ON the **HEVC software decoder** (the setting is also called "Use software HEVC decoder"; it needs "Efficient video (HEVC)" in the same area); under Display set resolution 100%, 60 FPS, physical size automatic; save and reconnect.
+This routes video through a software decoder instead of the faulty hardware one.
+
+**Limits.**
+- DiPlay's own docs advise 30 fps with HEVC off as the default, and say 60 fps and HEVC demand more of the hardware. If the picture then stutters, go back to 30 fps and a lower resolution.
+- DiPlay hides the HEVC software decoder on Android 9 (it uses hardware decoding there). On Android 7 to 9, a software H.264 option has been requested but, per DiPlay's issues, was not built when this was written; an owner there may not be able to fix it.
+- To confirm the cause, save DiPlay's diagnostic report while the picture is flat (Settings, Diagnostics) and look at the `Video:` lines: a very large `decode p50` (hundreds of ms) points at the decoder. The report is also what DiPlay's author asks for in an issue.
 
 ## Stutter or freezing
 Per DiPlay's docs: try default icon size, 30 fps and a lower resolution (80% or 60%), and keep HEVC off unless it is needed for a colour problem.
