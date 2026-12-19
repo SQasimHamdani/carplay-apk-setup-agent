@@ -11,7 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semant
 - DiAuto (Android Auto) can be fetched, launched, checked and removed; `auto` currently does DiPlay only.
 - Plain-language explanations for common install failures (signature mismatch, blocked installs, old Android, no space).
 - A weekly check that the real DiPlay and DiAuto releases still match what `fetch` expects.
-- Tests against a fake adb and fake downloads, for a pretend Honda Civic and a pretend Honda City panel (made-up values). Not yet tested on a real car panel.
+- Tests against a fake adb and fake downloads, for a pretend Honda Civic and a pretend Honda City panel (made-up values). Tested so far on a simulated panel.
 - A real download of DiPlay v0.2.22 was checked against its published SHA-256 (not an install).
 
 ### Fixed (found while building)

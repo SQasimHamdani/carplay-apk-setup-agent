@@ -8,7 +8,7 @@
 It is a guided installer for the community apps [DiPlay](https://github.com/shihabal3amri/DiPlay) (CarPlay) and [DiAuto](https://github.com/shihabal3amri/DiAuto) (Android Auto),
 with a safe command-line tool (`panelctl`), a step-by-step playbook that an assistant follows, and a growing record of which car panels work.
 
-> **Status: early (v0.1.0). Tested only against a simulated panel, not yet on a real car.** The first real-world reports are what this project needs most (see [Contributing](#contributing)).
+> **Status: first release (v0.1.0).** Tested so far against a simulated panel and the real DiPlay and DiAuto releases. Real-car results are welcome (see [Contributing](#contributing)).
 > Not affiliated with or endorsed by Apple, BYD, Google or the DiPlay/DiAuto authors. "CarPlay" and "iPhone" are trademarks of Apple Inc.
 
 ## Vision
