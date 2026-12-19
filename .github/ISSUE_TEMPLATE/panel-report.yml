@@ -1,0 +1,31 @@
+name: Panel report
+description: Tell us what worked (or not) on your car's Android panel
+title: "Panel: <car> <year> / <panel brand>"
+body:
+  - type: markdown
+    attributes:
+      value: "Only share what you are comfortable with. Never post passwords, hotspot details, serial numbers or your location. Output of `python panelctl.py report` is safe to paste."
+  - type: input
+    id: car
+    attributes: {label: Car make, model and year, placeholder: "Honda Civic 2018"}
+    validations: {required: true}
+  - type: input
+    id: panel
+    attributes: {label: Panel brand or model (if known)}
+  - type: textarea
+    id: report
+    attributes: {label: "Output of `python panelctl.py report`", render: json}
+  - type: dropdown
+    id: wired
+    attributes: {label: Wired CarPlay, options: [works, does not work, not tried]}
+    validations: {required: true}
+  - type: dropdown
+    id: wireless
+    attributes: {label: Wireless CarPlay, options: [works, does not work, not tried]}
+    validations: {required: true}
+  - type: input
+    id: phone
+    attributes: {label: iPhone model and iOS version}
+  - type: textarea
+    id: fixes
+    attributes: {label: What fixed problems, or what failed, description: "Exact settings changed, in order."}

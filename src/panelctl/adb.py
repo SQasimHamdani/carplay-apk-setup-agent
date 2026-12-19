@@ -1,0 +1,125 @@
+"""A narrow wrapper around the adb program.
+
+Only a short list of commands can run. Anything else raises PolicyError before adb is even started,
+so an instruction typed or injected elsewhere cannot make this tool change the unit in other ways.
+"""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Callable, Optional, Sequence
+
+PACKAGE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+PROPERTY = re.compile(r"^[a-z][a-z0-9._]*$")
+SERIAL = re.compile(r"^[A-Za-z0-9._:\-]+$")
+TIMEOUT = 120
+
+# Permissions the approved apps document needing. Nothing else can be granted through this tool.
+GRANTABLE = (
+    "android.permission.RECORD_AUDIO",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.BLUETOOTH_CONNECT",
+    "android.permission.BLUETOOTH_SCAN",
+    "android.permission.BLUETOOTH_ADVERTISE",
+    "android.permission.NEARBY_WIFI_DEVICES",
+)
+
+
+class PolicyError(Exception):
+    """The command is not on the allowed list."""
+
+
+class AdbError(Exception):
+    """adb is missing, or it failed."""
+
+
+def _shell_allowed(rest: Sequence[str], packages: Sequence[str]) -> bool:
+    if rest[:1] == ["getprop"]:
+        return len(rest) == 2 and bool(PROPERTY.match(rest[1]))
+    if list(rest) in (["wm", "size"], ["wm", "density"], ["pm", "list", "packages"], ["pm", "list", "packages", "-3"],
+                      ["pm", "list", "features"]):
+        return True
+    if rest[:2] == ["pm", "grant"] and len(rest) == 4:
+        return rest[2] in packages and rest[3] in GRANTABLE
+    if rest[:2] == ["pm", "path"] or rest[:2] == ["dumpsys", "package"]:
+        return len(rest) == 3 and bool(PACKAGE.match(rest[2]))
+    if rest[:2] == ["monkey", "-p"] and len(rest) == 6:
+        return rest[2] in packages and rest[3:] == ["-c", "android.intent.category.LAUNCHER", "1"]
+    return False
+
+
+def check_policy(args: Sequence[str], packages: Sequence[str] = (), apk_dir: Optional[Path] = None) -> None:
+    """Raise PolicyError unless ``args`` (without any -s serial prefix) is an allowed adb command."""
+    args = list(args)
+    ok = False
+    if args in (["devices", "-l"], ["version"], ["start-server"]):
+        ok = True
+    elif args[:1] == ["shell"] and len(args) > 1:
+        ok = _shell_allowed(args[1:], packages)
+    elif args[:2] == ["install", "-r"] and len(args) == 3:
+        path = Path(args[2])
+        ok = path.suffix == ".apk" and (apk_dir is None or apk_dir.resolve() in path.resolve().parents)
+    elif args[:1] == ["uninstall"] and len(args) == 2:
+        ok = args[1] in packages
+    if not ok:
+        raise PolicyError("adb " + " ".join(args[:3]) + (" ..." if len(args) > 3 else "") + " is not an allowed command")
+
+
+def find_adb(explicit: Optional[str] = None, base: Optional[Path] = None) -> Optional[str]:
+    """The adb program: the given path, a ``platform-tools`` folder next to this repo, or the PATH."""
+    if explicit:
+        return explicit if Path(explicit).is_file() else None
+    exe = "adb.exe" if os.name == "nt" else "adb"
+    if base is not None:
+        local = base / "platform-tools" / exe
+        if local.is_file():
+            return str(local)
+    return shutil.which("adb")
+
+
+Runner = Callable[[Sequence[str]], str]
+
+
+def subprocess_runner(adb_path: str) -> Runner:
+    def run(args: Sequence[str]) -> str:
+        try:
+            done = subprocess.run([adb_path, *args], capture_output=True, text=True, timeout=TIMEOUT)
+        except (OSError, subprocess.TimeoutExpired) as problem:
+            raise AdbError(f"could not run adb: {problem}") from None
+        if done.returncode != 0:
+            raise AdbError((done.stderr or done.stdout).strip() or f"adb exited with {done.returncode}")
+        return done.stdout
+
+    return run
+
+
+class Adb:
+    """Runs allowed adb commands through ``runner`` (a real adb, or a fake one in tests)."""
+
+    def __init__(self, runner: Runner, serial: Optional[str] = None, packages: Sequence[str] = (),
+                 apk_dir: Optional[Path] = None):
+        if serial is not None and not SERIAL.match(serial):
+            raise PolicyError("the device name has unexpected characters")
+        self._runner, self.serial, self.packages, self.apk_dir = runner, serial, tuple(packages), apk_dir
+
+    def run(self, *args: str) -> str:
+        check_policy(args, self.packages, self.apk_dir)
+        prefix = ["-s", self.serial] if self.serial and args[0] not in ("devices", "version", "start-server") else []
+        return self._runner([*prefix, *args])
+
+    def prop(self, key: str) -> str:
+        return self.run("shell", "getprop", key).strip()
+
+    def devices(self) -> list[tuple[str, str]]:
+        """(serial, state) for each device adb lists; state is 'device', 'unauthorized' or 'offline'."""
+        found = []
+        for line in self.run("devices", "-l").splitlines()[1:]:
+            parts = line.split()
+            if len(parts) >= 2:
+                found.append((parts[0], parts[1]))
+        return found

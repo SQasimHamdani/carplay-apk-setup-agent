@@ -1,0 +1,16 @@
+{
+  "id": "brand-model-short-name",
+  "brand": "",
+  "model": "",
+  "soc": null,
+  "android": null,
+  "sdk": null,
+  "screen": null,
+  "app": "diplay",
+  "wired": "untested",
+  "wireless": "untested",
+  "fixes": [],
+  "notes": "",
+  "source": {"kind": "tester-report", "note": ""},
+  "verified": false
+}

@@ -1,0 +1,22 @@
+{
+  "id": "suzuki-swift-factory-unit",
+  "brand": "Suzuki",
+  "model": "Swift (factory Android screen)",
+  "soc": null,
+  "android": null,
+  "sdk": null,
+  "screen": null,
+  "app": "diplay",
+  "wired": "ok",
+  "wireless": "fail",
+  "fixes": [
+    "Pink, grey or green picture after connecting: open DiPlay settings with a 3-finger swipe down, then Advanced, turn ON the HEVC software decoder; Display: resolution 100%, 60 FPS, physical size automatic; save and reconnect.",
+    "Wireless did not work because the car keeps Bluetooth for music and calls."
+  ],
+  "notes": "Maps, Spotify, calls and steering controls were reported working after the fix. Android version, screen size and processor were not stated.",
+  "source": {
+    "kind": "community-video-caption",
+    "note": "Two public video captions by a car owner, relayed to this project's owner on 2026-12-19. Not tested by this project."
+  },
+  "verified": false
+}
