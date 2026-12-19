@@ -26,10 +26,12 @@ What it will **not** do: root or flash a panel, bypass a seller's locks, run any
 ## Quick start (with an AI assistant)
 
 1. Install [Python](https://www.python.org/downloads/) 3.9 or newer and clone this repo: `git clone https://github.com/SQasimHamdani/carplay-apk-setup-agent.git`
-2. Open the folder in your AI coding assistant and say: **"Read AGENTS.md and set up CarPlay on my car's Android panel."**
+2. Open the folder in an AI coding assistant such as **Claude Code** (from Anthropic), **Antigravity** (from Google) or any assistant that can read files and run commands, and say:
+   **"Read AGENTS.md and set up CarPlay on my car's Android panel."** (`CLAUDE.md` and `GEMINI.md` already point those assistants at the playbook.)
 3. Park the car, connect the laptop to the panel's USB data port with a data cable, and follow the assistant. That is all.
 
 Prefer it as an installable skill? `python panelctl.py install-skill --dest YOUR_ASSISTANT_SKILLS_FOLDER` (add `--yes` to write it); the skill points the assistant at this playbook.
+For Claude Code the folder is `~/.claude/skills`. On Windows, use `py` instead of `python` if `python` is not found.
 
 ## Quick start (by yourself)
 
@@ -84,12 +86,20 @@ python panelctl.py stick E:\
 - Wireless often fails where the car keeps Bluetooth for itself. Wired is the realistic first goal.
 - A future iPhone or app update can break it. Use at your own risk; not legal or safety advice.
 
-## Roadmap
+## Roadmap and future vision
 
-- [x] Safe adb wrapper, verified downloads, one-command setup, playbook, skill, profiles
-- [ ] First real-panel reports and verified profiles
-- [ ] Wi-Fi adb for panels without a USB data port
-- [ ] More fixes added to the playbook as people confirm them
+Done in v0.1.0: safe adb wrapper, verified downloads (checked end to end against the real DiPlay release), one-command setup, plain-language install-failure messages, playbook, skill, profiles,
+and a weekly check that DiPlay's and DiAuto's release layout still works with `fetch`.
+
+Where this is going, in order of value:
+1. **Real results.** The project is only as good as its panel record. A tester programme and an easy way to turn a `report` into a verified profile, so a beginner can see "my car, my panel: worked, here is how".
+2. **No-cable setups.** adb over Wi-Fi for panels without a USB data port, and a clear, tested path for panels that block installs.
+3. **Smarter fixes.** Turn confirmed fixes (pink screen, stutter, wireless blockers) into steps the assistant applies by panel profile, each noted as confirmed or reported.
+4. **More people can use it.** Guides in Urdu, Arabic and other languages checked by native speakers, starting where these panels are common.
+5. **More apps, same rules.** Other approved projection apps, only when they have official releases with published hashes.
+6. **More assistants.** Skill and playbook packaging for other agent tools.
+
+Always: no bypassing locks, no bundled apps or keys, honest "unverified" labels, and a plan before every change.
 
 ## Contributing
 

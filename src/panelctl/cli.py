@@ -13,6 +13,7 @@ from .adb import Adb, AdbError, PolicyError, find_adb, subprocess_runner
 from .tools import install_platform_tools
 from .apps import APPS
 from .detect import assess, detect
+from .errors import explain
 from .fetch import FetchError, fetch_app, http_open, verified_record
 import shutil
 from .profiles import ProfileError, load_profiles, match
@@ -63,12 +64,12 @@ def _parser() -> argparse.ArgumentParser:
     auto = device_command("auto", "do everything: check, back up, download, install, grant permissions, open the app", yes=True)
     auto.add_argument("--app", choices=["diplay"], default="diplay")
     device_command("status", "show whether the app is installed, its version and granted permissions").add_argument(
-        "app", choices=["diplay"], nargs="?", default="diplay")
+        "app", choices=list(APPS), nargs="?", default="diplay")
     get_adb = commands.add_parser("get-adb", help="download Google's platform-tools (adb) next to this repo")
     get_adb.add_argument("--yes", action="store_true", help="really download it")
     stick = commands.add_parser("stick", help="put the verified APK and instructions on a USB drive (no laptop link needed)")
     stick.add_argument("destination", type=Path, help="the USB drive's folder, for example E:\\ or /Volumes/USB")
-    stick.add_argument("--app", choices=["diplay"], default="diplay")
+    stick.add_argument("--app", choices=list(APPS), default="diplay")
     skill = commands.add_parser("install-skill", help="install this project as an assistant skill")
     skill.add_argument("--dest", type=Path, required=True, help="your assistant's skills folder")
     skill.add_argument("--yes", action="store_true", help="really write the files")
@@ -200,15 +201,11 @@ def _device_command(args, adb: Adb) -> int:
         return 0
     if args.command == "launch":
         package = APPS[args.app]["package"]
-        if not package:
-            return _fail(f"{args.app} cannot be launched from here yet: its package name is not verified")
         adb.run("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
         _say(f"Opened {args.app} on the panel.")
         return 0
     if args.command == "uninstall":
         package = APPS[args.app]["package"]
-        if not package:
-            return _fail(f"{args.app} cannot be removed from here yet: its package name is not verified")
         if not args.yes:
             _say(f"Plan: remove {package} from the panel. Its settings and pairing records go too. Add --yes to do it.")
             return 0
@@ -237,7 +234,10 @@ def _install(args, adb: Adb) -> int:
     if not args.yes:
         _say("Nothing changed. Park the car, then add --yes.")
         return 0
-    adb.run("install", "-r", str(apk))
+    try:
+        adb.run("install", "-r", str(apk))
+    except AdbError as problem:
+        return _fail(explain(str(problem)))
     _say("Installed. Next, on the panel's own screen: open the app, grant the permissions it asks for, then connect the "
          "iPhone with a USB data cable. See AGENTS.md step 7.")
     return 0
@@ -309,7 +309,10 @@ def _auto(args, make_runner, opener) -> int:
     record = fetch_app(args.app, DOWNLOADS, opener)
     _say(f"Downloaded {record['file']} ({record['version']}{', published as a pre-release by its author' if record.get('prerelease') else ''}), "
          "checksum verified.")
-    adb.run("install", "-r", str(DOWNLOADS / record["file"]))
+    try:
+        adb.run("install", "-r", str(DOWNLOADS / record["file"]))
+    except AdbError as problem:
+        return _fail(explain(str(problem)) + " Nothing else was changed.")
     _say("Installed.")
     for permission in _permissions_for(sdk or 28):
         try:

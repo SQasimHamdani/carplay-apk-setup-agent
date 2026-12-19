@@ -84,3 +84,10 @@ def test_a_redirect_to_another_host_is_refused_before_it_is_contacted():
     with pytest.raises(FetchError):
         guard.redirect_request(request, None, 302, "Found", {}, "https://evil.example/a.apk")
     guard.redirect_request(request, None, 302, "Found", {}, "https://release-assets.githubusercontent.com/a")
+
+
+def test_the_api_gets_a_json_accept_header_and_downloads_get_binary():
+    from panelctl.fetch import accept_for
+
+    assert accept_for("https://api.github.com/repos/x/y/releases?per_page=10") == "application/vnd.github+json"
+    assert accept_for("https://github.com/x/y/releases/download/v1/a.apk") == "application/octet-stream"

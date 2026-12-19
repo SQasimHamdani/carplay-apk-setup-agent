@@ -28,8 +28,9 @@ def test_every_documented_command_parses():
     assert seen >= 20
 
 
-def test_no_ai_vendor_names_or_secrets_in_public_files():
-    banned = ("claude", "anthropic", "co-authored-by", "api_key", "password=")
+def test_no_contributor_credits_or_secrets_in_public_files():
+    # Naming assistants is allowed (owner decision); crediting one as author or contributor is not.
+    banned = ("co-authored-by", "generated with", "api_key", "password=")
     for path in [*ROOT.rglob("*.md"), *ROOT.rglob("*.py"), *ROOT.rglob("*.json"), *ROOT.rglob("*.yml")]:
         if ".git" in path.parts or path.name == "test_docs.py":
             continue

@@ -10,7 +10,7 @@ from panelctl.adb import PolicyError, check_policy
 from panelctl.fetch import FetchError, sha256
 from panelctl.tools import install_platform_tools, platform_tools_url
 
-from test_cli import CIVIC, fake_adb_and_dirs, make_runner  # noqa: F401  (fixture is reused)
+from test_cli import CIVIC, car, fake_adb_and_dirs, make_runner  # noqa: F401  (fixtures are reused)
 
 APK = b"PK-fake-apk"
 PKG = ("com.shihab.diplay",)

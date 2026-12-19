@@ -1,0 +1,19 @@
+{
+  "id": "honda-city-pakistan",
+  "brand": "Honda",
+  "model": "City (Pakistan market, aftermarket Android panel)",
+  "soc": null,
+  "android": null,
+  "sdk": null,
+  "screen": null,
+  "app": "diplay",
+  "wired": "untested",
+  "wireless": "untested",
+  "fixes": [],
+  "notes": "Second-hand: a person is reported to have got CarPlay running on this car with DiPlay. Whether it was wired or wireless, the panel brand, the Android version and any fixes are unknown. Please add a real report.",
+  "source": {
+    "kind": "second-hand-report",
+    "note": "Relayed to the project owner on 2026-12-19 from a public video. Not tested or confirmed by this project."
+  },
+  "verified": false
+}

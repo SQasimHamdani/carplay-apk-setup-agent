@@ -1,4 +1,4 @@
-"""CLI tests against a fake adb that pretends to be a Honda Civic's Android panel (made-up values)."""
+"""CLI tests against a fake adb that pretends to be a Honda Civic's or Honda City's Android panel (made-up values)."""
 import json
 
 import pytest
@@ -37,6 +37,13 @@ def make_runner(devices="List of devices attached\nCIVIC001 device usb:1\n", log
     return factory
 
 
+@pytest.fixture(params=["Civic", "City"], autouse=True)
+def car(request, monkeypatch):
+    """Every CLI test runs once per pretend car. These are test values, not reports from real panels."""
+    monkeypatch.setitem(CIVIC, "ro.product.model", request.param)
+    return request.param
+
+
 @pytest.fixture(autouse=True)
 def fake_adb_and_dirs(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "find_adb", lambda explicit, base: "fake-adb")
@@ -50,16 +57,16 @@ def test_doctor_ok(capsys):
     assert "CIVIC001" in capsys.readouterr().out
 
 
-def test_detect_describes_the_civic_panel(capsys):
+def test_detect_describes_the_panel(capsys, car):
     assert cli.main(["detect"], make_runner()) == 0
     out = capsys.readouterr().out
-    assert "model: Civic" in out and "screen: 1024x600" in out and "Android 7.0 to 9" in out
+    assert f"model: {car}" in out and "screen: 1024x600" in out and "Android 7.0 to 9" in out
 
 
-def test_report_has_no_serial(capsys):
+def test_report_has_no_serial(capsys, car):
     assert cli.main(["report"], make_runner()) == 0
     out = capsys.readouterr().out
-    assert '"model": "Civic"' in out and "CIVIC001" not in out
+    assert f'"model": "{car}"' in out and "CIVIC001" not in out
 
 
 @pytest.mark.parametrize("devices,words", [
@@ -120,9 +127,33 @@ def test_uninstall_needs_yes_and_launch_runs(capsys):
     assert cli.main(["launch", "diplay"], make_runner(log=log)) == 0
 
 
-def test_diauto_cannot_be_launched_or_removed_until_its_package_is_verified(capsys):
-    assert cli.main(["launch", "diauto"], make_runner()) == 1
-    assert cli.main(["uninstall", "diauto", "--yes"], make_runner()) == 1
+def test_diauto_can_be_launched_and_removed_by_its_documented_package():
+    log = []
+    assert cli.main(["launch", "diauto"], make_runner(log=log)) == 0
+    assert cli.main(["uninstall", "diauto", "--yes"], make_runner(log=log)) == 0
+    assert any("com.andrerinas.headunitrevived" in a for a in log)
+
+
+@pytest.mark.parametrize("code,words", [
+    ("INSTALL_FAILED_UPDATE_INCOMPATIBLE", "different key"),
+    ("INSTALL_FAILED_USER_RESTRICTED", "blocks installing"),
+    ("INSTALL_FAILED_OLDER_SDK", "too old"),
+    ("INSTALL_FAILED_INSUFFICIENT_STORAGE", "out of storage"),
+])
+def test_install_failures_are_explained(code, words, tmp_path, capsys):
+    from panelctl.adb import AdbError
+    (tmp_path / "downloads" / "a.apk").write_bytes(APK)
+
+    def factory(path):
+        base = make_runner()(path)
+
+        def run(args):
+            if "install" in list(args):
+                raise AdbError(f"Failure [{code}]")
+            return base(args)
+        return run
+    assert cli.main(["install", str(tmp_path / "downloads" / "a.apk"), "--trust-unverified", "--yes"], factory) == 1
+    assert words in capsys.readouterr().err
 
 
 def test_backup_writes_a_file(tmp_path):

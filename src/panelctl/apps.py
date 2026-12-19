@@ -12,7 +12,8 @@ APPS = {
     },
     "diauto": {
         "title": "DiAuto (Android Auto receiver for BYD DiLink)",
-        "package": None,  # the package name is not verified yet; launch and uninstall stay disabled until it is
+        # Application ID stated in DiAuto's own README. Not checked on a device by this project.
+        "package": "com.andrerinas.headunitrevived",
         "repo": "shihabal3amri/DiAuto",
         "website": "https://shihabal3amri.github.io/DiAuto/",
         "notes": "Made for BYD DiLink; not reported as tested on other cars.",

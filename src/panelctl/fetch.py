@@ -28,6 +28,11 @@ def _check_url(url: str) -> None:
         raise FetchError(f"refusing to download from {parts.hostname or url}")
 
 
+def accept_for(url: str) -> str:
+    """The API wants a JSON Accept header (anything else is a 415 error); file downloads want binary."""
+    return "application/vnd.github+json" if urlparse(url).hostname == "api.github.com" else "application/octet-stream"
+
+
 def _guarded_opener():
     import urllib.request
 
@@ -43,7 +48,7 @@ def http_open(url: str, limit: int = MAX_APK_BYTES) -> bytes:
     import urllib.request
 
     _check_url(url)
-    request = urllib.request.Request(url, headers={"User-Agent": "panelctl", "Accept": "application/octet-stream"})
+    request = urllib.request.Request(url, headers={"User-Agent": "panelctl", "Accept": accept_for(url)})
     try:
         with _guarded_opener().open(request, timeout=60) as response:
             data = response.read(limit + 1)
