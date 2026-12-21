@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   canary:
     runs-on: ubuntu-24.04
@@ -15,3 +17,5 @@ jobs:
       - run: python -m pytest -q tests/canary
         env:
           CANARY: "1"
+          # Without a token, runners share GitHub's 60-requests-an-hour limit for their address and the check fails at random.
+          GITHUB_TOKEN: ${{ github.token }}

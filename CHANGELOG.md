@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semant
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+### Fixed
+- The weekly release layout check failed with `HTTP Error 403: rate limit exceeded`: it called GitHub without a token, so it shared the 60-requests-an-hour limit of its runner's address. The workflow now passes its own read-only token.
+- `fetch` showed the same bare 403 to anyone on a shared internet connection. It now says that the request limit was reached and how long to wait, and uses `GH_TOKEN` or `GITHUB_TOKEN` if set (sent to the GitHub API only). A rejected token falls back to no token.
+
 ## [0.2.0] - 2026-12-19
 ### Added
 - `panelctl diagnose`: reads a DiPlay diagnostic report (a file, or the newest one pulled from the panel) and explains the cause using diagnoses DiPlay's author has published:
