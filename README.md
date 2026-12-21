@@ -54,6 +54,7 @@ python panelctl.py stick E:\
 | Command | What it does |
 |---|---|
 | `auto [--yes]` | The whole job in one go. Shows a plan until `--yes`. |
+| `connect ADDRESS`, `pair ADDRESS:PORT CODE`, `disconnect ADDRESS` | Reach the panel over Wi-Fi when its USB ports cannot be used. Local-network addresses only. |
 | `doctor [--wait N]` | Checks adb and that one panel is connected and authorised. |
 | `detect` | Android version, screen, processor, installed projection apps, and what to expect. |
 | `report` | A summary with no serial number or personal data, for a panel report. |
@@ -70,7 +71,7 @@ python panelctl.py stick E:\
 
 ## How it works, and how it stays safe
 
-- `panelctl` talks to the panel only through a short **allowed list** of adb commands (read a few properties, list packages, install or remove an approved app, grant a documented permission, open the app). Anything else is refused before adb starts. There is no root, flashing, reset or arbitrary shell.
+- `panelctl` talks to the panel only through a short **allowed list** of adb commands (read a few properties, list packages, install or remove an approved app, grant a documented permission, open the app, connect to a local-network address). Anything else is refused before adb starts. There is no root, flashing, reset or arbitrary shell.
 - Apps come only from the **official GitHub releases** of the approved projects, over HTTPS from allowed hosts, and the file must match the SHA-256 list published in that release. That detects damage or swapping in transit; it does not prove the app is safe.
 - Every change shows a plan first and needs `--yes`. Installs are updates in place, so settings survive.
 - It collects only brand, model, Android version, screen size, processor and installed projection apps. Never serial numbers, accounts, location or Wi-Fi details. Nothing is uploaded.
@@ -90,11 +91,11 @@ python panelctl.py stick E:\
 ## Roadmap and future vision
 
 Done so far: safe adb wrapper, verified downloads (checked end to end against the real DiPlay release), one-command setup, plain-language install-failure messages, playbook, skill, profiles,
-a weekly check that DiPlay's and DiAuto's release layout still works with `fetch`, and `diagnose`, which turns DiPlay's own published diagnoses (slow hardware decoder behind green or pink pictures, a panel that refuses the iPhone's Bluetooth service, wireless music speed swings) into a plain answer from a saved report.
+a weekly check that DiPlay's and DiAuto's release layout still works with `fetch`, connecting over Wi-Fi (checked against a real adb program and a pretend panel, not yet on a real one), and `diagnose`, which turns DiPlay's own published diagnoses (slow hardware decoder behind green or pink pictures, a panel that refuses the iPhone's Bluetooth service, wireless music speed swings) into a plain answer from a saved report.
 
 Where this is going, in order of value:
 1. **Real results.** The project is only as good as its panel record. A tester programme and an easy way to turn a `report` into a verified profile, so a beginner can see "my car, my panel: worked, here is how".
-2. **No-cable setups.** adb over Wi-Fi for panels without a USB data port, and a clear, tested path for panels that block installs.
+2. **No-cable setups.** Confirm Wi-Fi connecting on real panels, and a clear, tested path for panels that block installs.
 3. **Smarter fixes.** Turn confirmed fixes (pink screen, stutter, wireless blockers) into steps the assistant applies by panel profile, each noted as confirmed or reported.
 4. **More people can use it.** Guides in Urdu, Arabic and other languages checked by native speakers, starting where these panels are common.
 5. **More apps, same rules.** Other approved projection apps, only when they have official releases with published hashes.

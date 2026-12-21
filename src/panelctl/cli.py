@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Callable, Optional, Sequence
 
 from . import __version__
-from .adb import Adb, AdbError, PolicyError, find_adb, subprocess_runner
+from .adb import PAIR_CODE, Adb, AdbError, PolicyError, find_adb, panel_address, subprocess_runner
 from .tools import install_platform_tools
 from .apps import APPS
 from .detect import assess, detect
@@ -26,6 +26,10 @@ BACKUPS = ROOT / "backups"
 REPORTS = ROOT / "reports"
 USAGE_ERROR = 64
 PACKAGES = tuple(app["package"] for app in APPS.values() if app["package"])
+NO_ADB = ("adb was not found. Run 'python panelctl.py get-adb --yes' to download it, or pass --adb PATH. "
+          "See docs/CONNECTING.md.")
+NO_DEVICE = ("no device found. Check the cable (it must carry data), USB debugging on the panel and its USB mode. "
+             "If the panel's USB ports only take drives and phones, use Wi-Fi: 'connect ADDRESS'. See docs/CONNECTING.md.")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -70,6 +74,16 @@ def _parser() -> argparse.ArgumentParser:
     diagnose = device_command("diagnose", "read a DiPlay diagnostic report and explain what is wrong")
     diagnose.add_argument("report", nargs="?", type=Path, help="a saved report (.txt); omit it and use --from-panel to fetch the newest")
     diagnose.add_argument("--from-panel", action="store_true", help="copy the newest report from the panel's Download/DiPlay folder")
+    def wifi_command(name, help_text, address_help):
+        sub = commands.add_parser(name, help=help_text)
+        sub.add_argument("address", help=address_help)
+        sub.add_argument("--adb", help="path to the adb program")
+        return sub
+
+    wifi_command("connect", "reach the panel over Wi-Fi instead of a cable", "the panel's address, like 192.168.43.1 or 192.168.43.1:5555")
+    wifi_command("pair", "pair once with a panel that shows a Wi-Fi pairing code (Android 11 and newer)",
+                 "the address and port in the panel's pairing window").add_argument("code", help="the 6-digit code on the panel")
+    wifi_command("disconnect", "drop the Wi-Fi link to the panel", "the address used with connect")
     get_adb = commands.add_parser("get-adb", help="download Google's platform-tools (adb) next to this repo")
     get_adb.add_argument("--yes", action="store_true", help="really download it")
     stick = commands.add_parser("stick", help="put the verified APK and instructions on a USB drive (no laptop link needed)")
@@ -95,8 +109,7 @@ def _fail(message: str, code: int = 1) -> int:
 def _connect(args, make_runner: Callable[[str], Callable], sleep: Callable[[float], None] = time.sleep) -> "Adb | int":
     path = find_adb(args.adb, ROOT)
     if not path:
-        return _fail("adb was not found. Run 'python panelctl.py get-adb --yes' to download it, or pass --adb PATH. "
-                     "See docs/CONNECTING.md.")
+        return _fail(NO_ADB)
     adb = Adb(make_runner(path), args.serial, PACKAGES, DOWNLOADS, REPORTS)
     waited = 0
     while True:
@@ -110,8 +123,7 @@ def _connect(args, make_runner: Callable[[str], Callable], sleep: Callable[[floa
         sleep(2)
         waited += 2
     if not devices:
-        return _fail("no device found. Check the cable (it must carry data), USB debugging on the panel and its USB mode. "
-                     "See docs/CONNECTING.md.")
+        return _fail(NO_DEVICE)
     if len(devices) > 1:
         return _fail("several devices are connected; pass --serial with one of: " + ", ".join(d[0] for d in devices))
     if devices[0][1] != "device":
@@ -119,6 +131,48 @@ def _connect(args, make_runner: Callable[[str], Callable], sleep: Callable[[floa
                 if devices[0][1] == "unauthorized" else "Unplug, replug and try again.")
         return _fail(f"the device is '{devices[0][1]}'. {hint}")
     return Adb(make_runner(path), devices[0][0], PACKAGES, DOWNLOADS, REPORTS)
+
+
+def _wifi(args, make_runner: Callable[[str], Callable]) -> int:
+    address = panel_address(args.address)
+    if args.command == "pair":
+        if ":" not in args.address:
+            return _fail("include the port shown in the panel's pairing window, like 192.168.43.1:37000", USAGE_ERROR)
+        if not PAIR_CODE.match(args.code):
+            return _fail("the pairing code is the 6 digits shown on the panel", USAGE_ERROR)
+    path = find_adb(args.adb, ROOT)
+    if not path:
+        return _fail(NO_ADB)
+    adb = Adb(make_runner(path))
+    words = [args.command, address] + ([args.code] if args.command == "pair" else [])
+    try:
+        answer = adb.run(*words)
+    except AdbError as problem:
+        answer = str(problem)
+    lines = [line.strip() for line in answer.splitlines()]
+
+    def said(*starts):
+        return any(line.startswith(starts) for line in lines)
+
+    if args.command == "disconnect":
+        if not said("disconnected "):
+            return _fail(f"could not disconnect {address}; it may not be connected")
+        _say(f"Disconnected {address}.")
+        return 0
+    if args.command == "pair":
+        if not said("Successfully paired to "):
+            return _fail("pairing failed. Open the pairing window on the panel again: the code and port change each time.")
+        _say(f"Paired. Now run: python panelctl.py connect {address.rsplit(':', 1)[0]}:PORT")
+        _say("PORT is the one on the panel's main Wireless debugging screen, not the pairing window's.")
+        return 0
+    if said("failed to authenticate to "):
+        return _fail("the panel is asking for permission: look at its screen, tap Allow (tick 'always allow'), then run connect again.")
+    if not said("connected to ", "already connected to "):
+        return _fail(f"could not connect to {address}. Check that the laptop and panel are on the same Wi-Fi or hotspot, that "
+                     "wireless (network) debugging is on, and the port. See docs/CONNECTING.md.")
+    _say(f"Connected to {address}. The other commands now work without a cable.")
+    _say("When you are done, turn wireless debugging off on the panel: while it is on, others on the same network can try to connect.")
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None, make_runner: Callable = subprocess_runner,
@@ -175,6 +229,8 @@ def _dispatch(args, make_runner, opener) -> int:
         return _install_skill(args)
     if args.command == "auto":
         return _auto(args, make_runner, opener)
+    if args.command in ("connect", "pair", "disconnect"):
+        return _wifi(args, make_runner)
     connected = _connect(args, make_runner)
     if isinstance(connected, int):
         return connected
