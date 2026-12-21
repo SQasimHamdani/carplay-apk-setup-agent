@@ -24,6 +24,8 @@ After the honest introduction below and the person's yes, run:
    downloads and verifies the app, installs it, grants its documented permissions so no prompts appear, opens it, and prints the status.
 3. Then guide the only two human steps: iPhone into a USB data port with a data cable, and tap Trust / approve on the iPhone and panel.
 4. Verify with the person (step 8), use `python panelctl.py status` to see the version and permissions, and fall back to the detailed steps below when anything fails.
+USB cable does nothing (many panels' USB ports only take drives and phones)? Try Wi-Fi: walk the person through "Connect over Wi-Fi" in docs/CONNECTING.md, ask for the address shown on the panel, run `python panelctl.py connect ADDRESS`
+(with `pair ADDRESS:PORT CODE` first if the panel shows a pairing code), then run `auto --yes` as above. Never ask for the hotspot password; the person types it into the laptop themselves. At the end, have them turn wireless debugging off.
 No laptop link possible? `python panelctl.py stick DRIVE` puts the verified APK and instructions on a USB drive for the panel's own file manager.
 
 ## What is being installed (say this honestly at the start)
@@ -46,7 +48,7 @@ result or only an unverified report.
 
 ### 3. Pick the path
 - **Path A (no computer link, try this first):** the person downloads DiPlay's APK on the panel itself (its browser, email, or a USB stick from a computer), and installs it with the panel's own installer. Often enough. See docs/GUIDE.md.
-- **Path B (laptop and adb):** use when the panel cannot install files by itself, or for checking the panel. Needs a USB data cable and USB debugging on the panel. See docs/CONNECTING.md.
+- **Path B (laptop and adb):** use when the panel cannot install files by itself, or for checking the panel. Needs a USB data cable and USB debugging on the panel, or Wi-Fi debugging (`connect`). See docs/CONNECTING.md.
 Prefer A. Offer B if A is blocked.
 
 ### 4. Path B only: connect and look

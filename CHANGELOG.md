@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semant
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+### Added
+- Connect over Wi-Fi: `connect ADDRESS`, `pair ADDRESS:PORT CODE` (Android 11 and newer) and `disconnect ADDRESS`, for panels whose USB ports cannot reach a laptop.
+  Local-network addresses only, and `disconnect` always names one panel. A failed connection is reported as an error even when adb exits successfully, and pairing codes are never repeated back.
+- A CI job that runs these commands with a real adb program against a pretend panel. Pairing success is not covered by it, and none of this has been tried on a real panel yet.
+
 ## [0.2.1] - 2026-12-22
 ### Fixed
 - The weekly release layout check failed with `HTTP Error 403: rate limit exceeded`: it called GitHub without a token, so it shared the 60-requests-an-hour limit of its runner's address. The workflow now passes its own read-only token.

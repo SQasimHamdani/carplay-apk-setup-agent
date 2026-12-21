@@ -5,6 +5,7 @@ so an instruction typed or injected elsewhere cannot make this tool change the u
 """
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 import shutil
@@ -16,6 +17,12 @@ PACKAGE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 PROPERTY = re.compile(r"^[a-z][a-z0-9._]*$")
 SERIAL = re.compile(r"^[A-Za-z0-9._:\-]+$")
 TIMEOUT = 120
+PAIR_CODE = re.compile(r"^[0-9]{6}$")
+ADDRESS = re.compile(r"^([0-9]{1,3}(?:\.[0-9]{1,3}){3})(?::([0-9]{1,5}))?\Z")
+DEFAULT_ADB_PORT = 5555
+# A panel being set up is on the same local network. Public addresses, this computer and names are never contacted.
+LOCAL_NETWORKS = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"))
+NOT_PREFIXED = ("devices", "version", "start-server", "connect", "disconnect", "pair")
 REPORT_DIR_ON_PANEL = "/sdcard/Download/DiPlay"
 REPORT_NAME = re.compile(r"^DiPlay[A-Za-z0-9._\-]*\.txt$")
 
@@ -38,6 +45,27 @@ class PolicyError(Exception):
 
 class AdbError(Exception):
     """adb is missing, or it failed."""
+
+
+def panel_address(text: str) -> str:
+    """``text`` as ``ip:port`` if it is an address on a local network, otherwise PolicyError."""
+    match = ADDRESS.match(text)
+    if match:
+        port = int(match.group(2)) if match.group(2) is not None else DEFAULT_ADB_PORT
+        try:
+            ip = ipaddress.ip_address(match.group(1))
+        except ValueError:
+            ip = None
+        if ip is not None and 0 < port < 65536 and any(ip in network for network in LOCAL_NETWORKS):
+            return f"{ip}:{port}"
+    raise PolicyError("give the panel's address on your local network, like 192.168.43.1 or 192.168.43.1:5555")
+
+
+def _is_panel_address(text: str) -> bool:
+    try:
+        return panel_address(text) == text
+    except PolicyError:
+        return False
 
 
 def _shell_allowed(rest: Sequence[str], packages: Sequence[str]) -> bool:
@@ -64,6 +92,10 @@ def check_policy(args: Sequence[str], packages: Sequence[str] = (), apk_dir: Opt
     ok = False
     if args in (["devices", "-l"], ["version"], ["start-server"]):
         ok = True
+    elif args[:1] in (["connect"], ["disconnect"]) and len(args) == 2:
+        ok = _is_panel_address(args[1])  # one panel on the local network; a bare "disconnect" would drop everything
+    elif args[:1] == ["pair"] and len(args) == 3:
+        ok = _is_panel_address(args[1]) and bool(PAIR_CODE.match(args[2]))
     elif args[:1] == ["shell"] and len(args) > 1:
         ok = _shell_allowed(args[1:], packages)
     elif args[:2] == ["install", "-r"] and len(args) == 3:
@@ -78,7 +110,8 @@ def check_policy(args: Sequence[str], packages: Sequence[str] = (), apk_dir: Opt
         ok = (source == f"{REPORT_DIR_ON_PANEL}/{name}" and bool(REPORT_NAME.match(name))
               and report_dir.resolve() in target.resolve().parents)
     if not ok:
-        raise PolicyError("adb " + " ".join(args[:3]) + (" ..." if len(args) > 3 else "") + " is not an allowed command")
+        shown = 2 if args[:1] == ["pair"] else 3  # never repeat a pairing code back
+        raise PolicyError("adb " + " ".join(args[:shown]) + (" ..." if len(args) > shown else "") + " is not an allowed command")
 
 
 def find_adb(explicit: Optional[str] = None, base: Optional[Path] = None) -> Optional[str]:
@@ -121,7 +154,7 @@ class Adb:
 
     def run(self, *args: str) -> str:
         check_policy(args, self.packages, self.apk_dir, self.report_dir)
-        prefix = ["-s", self.serial] if self.serial and args[0] not in ("devices", "version", "start-server") else []
+        prefix = ["-s", self.serial] if self.serial and args[0] not in NOT_PREFIXED else []
         return self._runner([*prefix, *args])
 
     def prop(self, key: str) -> str:
