@@ -7,6 +7,10 @@ Change **one thing at a time** and test after each. Names of settings can differ
 Save DiPlay's diagnostic report right after the problem (Settings, Diagnostics, Save diagnostic report), then run `python panelctl.py diagnose --from-panel`, or `python panelctl.py diagnose path/to/report.txt`.
 It recognises the causes DiPlay's author has diagnosed in public and tells you what to do, with a link to where he explained it. If it finds nothing, that only means none of those patterns appear.
 
+## "GitHub's hourly limit ... has been reached" when downloading
+GitHub allows 60 requests an hour without a token, counted per internet address, so a shared mobile or office connection can run out without you doing anything.
+Wait for the time the message gives and run it again. If it keeps happening, set the `GITHUB_TOKEN` environment variable to a token of your own (it needs no permissions), or use another connection.
+
 ## Nothing happens when the iPhone is plugged in
 - Use a USB **data** cable and the panel's USB **data** port. Charge-only cables and ports cannot work. Try another cable first.
 - Close any other projection app, unlock the iPhone, tap Trust, and approve prompts on both screens.

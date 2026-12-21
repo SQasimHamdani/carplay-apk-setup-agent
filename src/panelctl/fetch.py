@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import time
 from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlparse
@@ -44,16 +46,53 @@ def _guarded_opener():
     return urllib.request.build_opener(Guard)
 
 
-def http_open(url: str, limit: int = MAX_APK_BYTES) -> bytes:
+def _github_token() -> Optional[str]:
+    return os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or None
+
+
+def _request(url: str, token: Optional[str]):
     import urllib.request
 
-    _check_url(url)
     request = urllib.request.Request(url, headers={"User-Agent": "panelctl", "Accept": accept_for(url)})
+    if token and urlparse(url).hostname == "api.github.com":
+        # "Unredirected": urllib does not copy this header to wherever a redirect points.
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
+    return request
+
+
+def _rate_limit_message(problem) -> Optional[str]:
+    """A plain explanation when GitHub refused because of its request limit, otherwise None."""
+    headers = problem.headers or {}
+    limited = problem.code in (403, 429) and (
+        headers.get("x-ratelimit-remaining") == "0" or headers.get("retry-after") or "rate limit" in str(problem.reason).lower())
+    if not limited:
+        return None
+    wait = "a while (up to an hour)"
+    reset = headers.get("x-ratelimit-reset", "")
+    if reset.isdigit():
+        wait = f"about {max(1, round((int(reset) - time.time()) / 60))} minutes"
+    return (f"GitHub's hourly limit for requests from this network has been reached (without a token, everyone sharing your "
+            f"internet address counts together). Wait {wait} and run it again, or set GITHUB_TOKEN to a token of your own.")
+
+
+def http_open(url: str, limit: int = MAX_APK_BYTES) -> bytes:
+    import urllib.error
+
+    _check_url(url)
+    token = _github_token()
     try:
-        with _guarded_opener().open(request, timeout=60) as response:
+        try:
+            response = _guarded_opener().open(_request(url, token), timeout=60)
+        except urllib.error.HTTPError as problem:
+            if not (problem.code == 401 and token):
+                raise
+            response = _guarded_opener().open(_request(url, None), timeout=60)  # a stale token: try without it
+        with response:
             data = response.read(limit + 1)
     except FetchError:
         raise
+    except urllib.error.HTTPError as problem:
+        raise FetchError(_rate_limit_message(problem) or f"download failed: {problem}") from None
     except OSError as problem:
         raise FetchError(f"download failed: {problem}") from None
     if len(data) > limit:
