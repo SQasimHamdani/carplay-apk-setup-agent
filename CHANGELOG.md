@@ -4,6 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semant
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+### Added
+- `auto --app diauto`: the one-command setup now also installs DiAuto (Android Auto). It uses only DiAuto's published APK (not the source zip), grants the runtime permissions it documents to DiAuto's package only, and ends with DiAuto's own steps: an Android phone, pairing in the car's Bluetooth settings, the overlay permission, Connect phone or Connect with USB. It states that DiAuto's author tested only BYD DiLink 5.1 on Android 13. Not tried on a real panel.
+- An install key mismatch on DiAuto now names its known causes (a private preview or the upstream Open Headunit app), says to export settings first, and not to remove the official BYD phone app.
+
+### Fixed
+- The "Android too old" explanation no longer names DiPlay when the app is DiAuto.
+- AGENTS.md said DiAuto could not be launched or removed; it has been able to since 0.2.0.
+
 ## [0.3.0] - 2026-12-22
 ### Added
 - Connect over Wi-Fi: `connect ADDRESS`, `pair ADDRESS:PORT CODE` (Android 11 and newer) and `disconnect ADDRESS`, for panels whose USB ports cannot reach a laptop.

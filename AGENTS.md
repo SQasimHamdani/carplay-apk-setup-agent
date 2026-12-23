@@ -82,7 +82,7 @@ Order: cable and port; close other projection apps; reconnect; picture colour pr
 Wired first. Wireless needs a hotspot, Wi-Fi Direct or the same Wi-Fi network, and some cars keep Bluetooth for their own music and calls, which blocks it (reported on a Suzuki Swift). If it fails, stay on wired; that is a normal result.
 
 ### 11. Android Auto (only if asked)
-DiAuto is made for BYD DiLink. Tell the person it is untested elsewhere. Use `python panelctl.py fetch diauto`, then follow DiAuto's own instructions at its website. `panelctl` cannot launch or remove it yet.
+DiAuto is made for BYD DiLink. Tell the person it is untested elsewhere. It works with an ANDROID phone that supports Android Auto, not an iPhone: confirm that first. Run `python panelctl.py auto --app diauto` (plan), then `auto --app diauto --yes`. It installs only DiAuto's published APK after the checksum check, grants the runtime permissions, and opens it. The overlay permission and the Bluetooth pairing are done by the person: pair the phone in the CAR's Bluetooth settings, then tap Connect phone in DiAuto. `launch diauto`, `status diauto` and `uninstall diauto` work too. If the install says the key differs, read the explanation first: it may be a private preview or the upstream Open Headunit app, and uninstalling erases settings.
 
 ### 12. Leave a record (optional, with the person's permission)
 Run `python panelctl.py report`: it prints a summary with no serial number or personal data. Offer to fill in a **Panel report** issue from `.github/ISSUE_TEMPLATE/panel-report.yml` or a file based on `panels/_template.json`, using only what the person confirmed. Mark anything untested as `untested`; never guess.

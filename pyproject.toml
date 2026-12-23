@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "carplay-apk-setup-agent"
-version = "0.3.0"
+version = "0.4.0"
 description = "Guided, AI-assistant-friendly setup of phone projection (DiPlay, DiAuto) on Android car panels, with a safe adb wrapper."
 readme = "README.md"
 requires-python = ">=3.9"
