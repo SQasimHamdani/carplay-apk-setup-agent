@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semant
 - `auto --app diauto`: the one-command setup now also installs DiAuto (Android Auto). It uses only DiAuto's published APK (not the source zip), grants the runtime permissions it documents to DiAuto's package only, and ends with DiAuto's own steps: an Android phone, pairing in the car's Bluetooth settings, the overlay permission, Connect phone or Connect with USB. It states that DiAuto's author tested only BYD DiLink 5.1 on Android 13. Not tried on a real panel.
 - An install key mismatch on DiAuto now names its known causes (a private preview or the upstream Open Headunit app), says to export settings first, and not to remove the official BYD phone app.
 
+### Changed
+- CI runs macOS on Python 3.12 only (Ubuntu and Windows still run 3.9, 3.12 and 3.13). GitHub often had no macOS runner for hours, which stalled merges without any test running.
+
 ### Fixed
 - The "Android too old" explanation no longer names DiPlay when the app is DiAuto.
 - AGENTS.md said DiAuto could not be launched or removed; it has been able to since 0.2.0.
