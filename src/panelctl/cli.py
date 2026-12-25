@@ -68,7 +68,7 @@ def _parser() -> argparse.ArgumentParser:
     fetch = commands.add_parser("fetch", help="download an approved app from its official release and verify it")
     fetch.add_argument("app", choices=list(APPS))
     auto = device_command("auto", "do everything: check, back up, download, install, grant permissions, open the app", yes=True)
-    auto.add_argument("--app", choices=["diplay"], default="diplay")
+    auto.add_argument("--app", choices=list(APPS), default="diplay")
     device_command("status", "show whether the app is installed, its version and granted permissions").add_argument(
         "app", choices=list(APPS), nargs="?", default="diplay")
     diagnose = device_command("diagnose", "read a DiPlay diagnostic report and explain what is wrong")
@@ -356,6 +356,7 @@ def _auto(args, make_runner, opener) -> int:
             _say(f"  {number}. {step}")
         _say(f"This installs {app['title']}, made by a third party; read docs/SAFETY.md first. Park the car, "
              "connect the panel with a USB data cable, then run again with --yes (it waits up to 60 s for the panel).")
+        _say(f"Scope: {app['notes']}")
         return 0
     args.wait = args.wait or 60
     adb = _connect(args, make_runner)
@@ -379,7 +380,7 @@ def _auto(args, make_runner, opener) -> int:
     try:
         adb.run("install", "-r", str(DOWNLOADS / record["file"]))
     except AdbError as problem:
-        return _fail(explain(str(problem)) + " Nothing else was changed.")
+        return _fail(explain(str(problem), args.app) + " Nothing else was changed.")
     _say("Installed.")
     for permission in _permissions_for(sdk or 28):
         try:
@@ -389,10 +390,10 @@ def _auto(args, make_runner, opener) -> int:
     adb.run("shell", "monkey", "-p", app["package"], "-c", "android.intent.category.LAUNCHER", "1")
     _status(args.app, adb)
     _say("")
-    _say("Two things only a person can do, on the car's screen and the phone:")
-    _say("  1. Plug the iPhone into a USB DATA port with a data cable.")
-    _say("  2. Tap Trust / allow on the iPhone and approve any USB or VPN prompt on the panel.")
-    _say("If the picture is pink, grey or green, or wireless fails: docs/TROUBLESHOOTING.md.")
+    _say("Only a person can do these, on the car's screen and the phone:")
+    for number, step in enumerate(app["next_steps"], 1):
+        _say(f"  {number}. {step}")
+    _say(app["picture_help"])
     return 0
 
 

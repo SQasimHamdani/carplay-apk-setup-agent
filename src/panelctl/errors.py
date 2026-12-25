@@ -9,7 +9,7 @@ EXPLANATIONS = (
     ("INSTALL_FAILED_VERSION_DOWNGRADE",
      "The panel already has a newer version than the one downloaded. Nothing was changed; keep the newer one."),
     ("INSTALL_FAILED_OLDER_SDK",
-     "This Android version is too old for the app (DiPlay needs Android 7.0 or newer). Nothing was changed."),
+     "This Android version is too old for the app (its author sets the minimum). Nothing was changed."),
     ("INSTALL_FAILED_NO_MATCHING_ABIS",
      "The app does not include code for this panel's processor type, so it cannot run here."),
     ("INSTALL_FAILED_INSUFFICIENT_STORAGE",
@@ -24,9 +24,13 @@ EXPLANATIONS = (
 )
 
 
-def explain(message: str) -> str:
-    """A helpful sentence for an adb install error, or the original message when it is not a known one."""
+def explain(message: str, app: str = "") -> str:
+    """A helpful sentence for an adb install error, or the original message when it is not a known one.
+
+    ``app`` adds that app's own advice for the same error, if its documentation has any."""
+    from .apps import APPS
     for code, text in EXPLANATIONS:
         if code in message:
-            return f"{text} (adb said: {code})"
+            extra = APPS.get(app, {}).get("hints", {}).get(code, "")
+            return f"{text} {extra}".rstrip() + f" (adb said: {code})"
     return message

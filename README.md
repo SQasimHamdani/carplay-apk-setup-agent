@@ -43,6 +43,8 @@ python panelctl.py auto --yes
 The first command only shows the plan. The second downloads adb if needed, waits up to 60 seconds for the panel (tap **Always allow** on its screen), reads the panel,
 saves a list of its apps, downloads and verifies DiPlay, installs it, grants the permissions it documents and opens it. Then plug in the iPhone with a USB data cable.
 
+For Android Auto on a BYD DiLink panel use `auto --app diauto` instead (it needs an Android phone, not an iPhone, and prints DiAuto's own finishing steps).
+
 No cable to the laptop? Put the verified file on a USB drive for the panel's own file manager:
 
 ```bash
@@ -53,7 +55,7 @@ python panelctl.py stick E:\
 
 | Command | What it does |
 |---|---|
-| `auto [--yes]` | The whole job in one go. Shows a plan until `--yes`. |
+| `auto [--app diplay\|diauto] [--yes]` | The whole job in one go. Shows a plan until `--yes`. |
 | `connect ADDRESS`, `pair ADDRESS:PORT CODE`, `disconnect ADDRESS` | Reach the panel over Wi-Fi when its USB ports cannot be used. Local-network addresses only. |
 | `doctor [--wait N]` | Checks adb and that one panel is connected and authorised. |
 | `detect` | Android version, screen, processor, installed projection apps, and what to expect. |
