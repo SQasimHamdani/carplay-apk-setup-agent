@@ -11,6 +11,9 @@ It recognises the causes DiPlay's author has diagnosed in public and tells you w
 GitHub allows 60 requests an hour without a token, counted per internet address, so a shared mobile or office connection can run out without you doing anything.
 Wait for the time the message gives and run it again. If it keeps happening, set the `GITHUB_TOKEN` environment variable to a token of your own (it needs no permissions), or use another connection.
 
+## "does not include code for this panel's processor"
+The tool opened the downloaded app before installing it and found it only contains code for processor types this panel does not list. A common case is a 32-bit panel (it lists `armeabi-v7a`) and an app release that only ships `arm64-v8a`. Nothing was installed or changed, and forcing it would not work. Ask the app's author whether a build for your processor exists, and include the two lists from the message; `python panelctl.py report` adds the panel details to share.
+
 ## Nothing happens when the iPhone is plugged in
 - Use a USB **data** cable and the panel's USB **data** port. Charge-only cables and ports cannot work. Try another cable first.
 - Close any other projection app, unlock the iPhone, tap Trust, and approve prompts on both screens.

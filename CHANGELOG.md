@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semant
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+### Added
+- `auto` and `install` look inside the APK before installing and compare its native-code folders with the panel's processor list (`ro.product.cpu.abilist`, read with the existing property allow-list). If the app has code only for processors the panel does not list, for example a 64-bit-only release on a 32-bit panel, they stop before changing anything and say so in plain words, instead of failing with an adb code. Nothing is guessed: an unreadable APK, no native code, or no processor list means adb decides as before, and a 64-bit panel without a list is never blocked.
+- `detect` and `report` include the processor list.
+
 ## [0.4.0] - 2026-12-24
 ### Added
 - `auto --app diauto`: the one-command setup now also installs DiAuto (Android Auto). It uses only DiAuto's published APK (not the source zip), grants the runtime permissions it documents to DiAuto's package only, and ends with DiAuto's own steps: an Android phone, pairing in the car's Bluetooth settings, the overlay permission, Connect phone or Connect with USB. It states that DiAuto's author tested only BYD DiLink 5.1 on Android 13. Not tried on a real panel.

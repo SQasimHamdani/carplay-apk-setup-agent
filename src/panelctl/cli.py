@@ -11,6 +11,7 @@ from typing import Callable, Optional, Sequence
 from . import __version__
 from .adb import PAIR_CODE, Adb, AdbError, PolicyError, find_adb, panel_address, subprocess_runner
 from .tools import install_platform_tools
+from .apkcheck import abi_problem, native_abis
 from .apps import APPS
 from .detect import assess, detect
 from .diagnose import MAX_BYTES, analyze, render as render_diagnosis
@@ -296,6 +297,9 @@ def _install(args, adb: Adb) -> int:
     if record is None and not args.trust_unverified:
         return _fail("this APK has no matching verification record. Use 'fetch', or add --trust-unverified if you "
                      "checked it yourself.")
+    mismatch = abi_problem(native_abis(apk), detect(adb).get("abis") or [], apk.name)
+    if mismatch:
+        return _fail(mismatch)
     _say(f"Plan: install {apk.name} on {adb.serial} ({'verified ' + record['version'] if record else 'UNVERIFIED'}). "
          "Existing data of the same app is kept (update in place).")
     if not args.yes:
@@ -377,6 +381,9 @@ def _auto(args, make_runner, opener) -> int:
     record = fetch_app(args.app, DOWNLOADS, opener)
     _say(f"Downloaded {record['file']} ({record['version']}{', published as a pre-release by its author' if record.get('prerelease') else ''}), "
          "checksum verified.")
+    problem = abi_problem(native_abis(DOWNLOADS / record["file"]), info.get("abis") or [], app["title"].split(" (")[0])
+    if problem:
+        return _fail(problem)
     try:
         adb.run("install", "-r", str(DOWNLOADS / record["file"]))
     except AdbError as problem:
