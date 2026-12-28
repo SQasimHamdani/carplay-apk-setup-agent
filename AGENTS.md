@@ -62,6 +62,7 @@ Tell the person what that means: the file arrived undamaged from the official pl
 
 ### 6. Install (Path B)
 `python panelctl.py install` shows the plan. Read it out. When the person says yes, run `python panelctl.py install --yes`.
+Before installing, `install` and `auto` look inside the APK and compare its processor types with the panel's list (`ro.product.cpu.abilist`). If the app has none the panel can run (for example a 64-bit-only build on a 32-bit panel), they stop and change nothing. Read the message out; do not look for a way around it. It means this release cannot run on this panel, and the app's author is the one to ask.
 (Path A: the person does the install on the panel.)
 
 ### 7. First start, on the car's screen

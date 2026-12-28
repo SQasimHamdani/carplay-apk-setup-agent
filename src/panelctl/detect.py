@@ -18,6 +18,7 @@ PROPERTIES = {
     "android": "ro.build.version.release",
     "sdk": "ro.build.version.sdk",
     "abi": "ro.product.cpu.abi",
+    "abilist": "ro.product.cpu.abilist",
     "firmware": "ro.build.display.id",
 }
 SIZE = re.compile(r"(\d+)x(\d+)")
@@ -40,6 +41,9 @@ def detect(adb: Adb) -> dict:
             info[name] = adb.prop(key) or None
         except AdbError:
             info[name] = None
+    info["abis"] = [a.strip() for a in str(info.pop("abilist") or "").split(",") if a.strip()]
+    if not info["abis"] and info.get("abi") and str(info["abi"]) not in ("arm64-v8a", "x86_64"):
+        info["abis"] = [str(info["abi"])]  # a 64-bit panel without a list may still run 32-bit code: do not guess
     for name, command, pattern in (("screen", "size", SIZE), ("density", "density", DENSITY)):
         try:
             found = _first_number(adb.run("shell", "wm", command), pattern)
