@@ -128,8 +128,10 @@ def _connect(args, make_runner: Callable[[str], Callable], sleep: Callable[[floa
     if len(devices) > 1:
         return _fail("several devices are connected; pass --serial with one of: " + ", ".join(d[0] for d in devices))
     if devices[0][1] != "device":
-        hint = ("Look at the panel's screen and tap Allow on the USB debugging prompt (tick 'always allow')."
-                if devices[0][1] == "unauthorized" else "Unplug, replug and try again.")
+        hints = {"unauthorized": "Look at the panel's screen and tap Allow on the USB debugging prompt (tick 'always allow').",
+                 "no permissions": "On Linux, adb needs a udev rule for the panel (or to be run by a user in the plugdev group); "
+                                   "see https://developer.android.com/tools/device. On Windows, install the panel's USB driver."}
+        hint = hints.get(devices[0][1], "Unplug, replug and try again.")
         return _fail(f"the device is '{devices[0][1]}'. {hint}")
     return Adb(make_runner(path), devices[0][0], PACKAGES, DOWNLOADS, REPORTS)
 
@@ -293,6 +295,8 @@ def _install(args, adb: Adb) -> int:
             return _fail("expected exactly one verified APK in the downloads folder; run 'fetch' first or name the file")
         apk = found[0]
     apk = apk if apk.is_absolute() else Path.cwd() / apk
+    if DOWNLOADS.resolve() not in apk.resolve().parents:
+        return _fail(f"refused: for safety only files in {DOWNLOADS} can be installed; copy {apk.name} there and run this again")
     record = verified_record(apk)
     if record is None and not args.trust_unverified:
         return _fail("this APK has no matching verification record. Use 'fetch', or add --trust-unverified if you "
@@ -394,7 +398,10 @@ def _auto(args, make_runner, opener) -> int:
             adb.run("shell", "pm", "grant", app["package"], permission)
         except AdbError:
             _say(f"  (this Android did not accept {permission.rsplit('.', 1)[1]}; the app will ask on screen)")
-    adb.run("shell", "monkey", "-p", app["package"], "-c", "android.intent.category.LAUNCHER", "1")
+    try:
+        adb.run("shell", "monkey", "-p", app["package"], "-c", "android.intent.category.LAUNCHER", "1")
+    except AdbError:
+        _say("  (could not open it from here; open it yourself from the panel's app list)")
     _status(args.app, adb)
     _say("")
     _say("Only a person can do these, on the car's screen and the phone:")
