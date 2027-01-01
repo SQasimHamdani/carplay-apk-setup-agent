@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semant
 
 ## [Unreleased]
 
+## [0.5.1] - 2027-01-02
+Found in a review with a fake adb (not tried on a real panel).
+### Fixed
+- When adb had to start its own server, its `* daemon ...` lines were read as devices, so the first command after `get-adb` could say "several devices are connected". Device rows are now read after the `List of devices attached` header only.
+- The Linux `no permissions (...)` device state was read as the state `no`; it is now reported whole, with what to do (udev rule or plugdev group on Linux, USB driver on Windows).
+- `install` with an APK outside the downloads folder printed a plan and "add --yes", then refused with a bare policy message. It now refuses first and says to copy the file into the downloads folder, naming it.
+- If opening the app failed at the end of `auto`, the error hid the steps only a person can do. It now says to open the app by hand and still prints them.
+
 ## [0.5.0] - 2026-12-27
 ### Added
 - `auto` and `install` look inside the APK before installing and compare its native-code folders with the panel's processor list (`ro.product.cpu.abilist`, read with the existing property allow-list). If the app has code only for processors the panel does not list, for example a 64-bit-only release on a 32-bit panel, they stop before changing anything and say so in plain words, instead of failing with an adb code. Nothing is guessed: an unreadable APK, no native code, or no processor list means adb decides as before, and a 64-bit panel without a list is never blocked.

@@ -162,9 +162,14 @@ class Adb:
 
     def devices(self) -> list[tuple[str, str]]:
         """(serial, state) for each device adb lists; state is 'device', 'unauthorized' or 'offline'."""
+        lines = self.run("devices", "-l").splitlines()
+        # adb may print "* daemon not running ..." lines first when it has to start its server: rows start after the header.
+        header = next((i for i, line in enumerate(lines) if line.strip().startswith("List of devices")), -1)
         found = []
-        for line in self.run("devices", "-l").splitlines()[1:]:
-            parts = line.split()
-            if len(parts) >= 2:
-                found.append((parts[0], parts[1]))
+        for line in lines[header + 1:]:
+            parts = line.strip().split(None, 1)
+            if len(parts) < 2 or parts[0].startswith("*"):
+                continue
+            state = "no permissions" if parts[1].startswith("no permissions") else parts[1].split()[0]
+            found.append((parts[0], state))
         return found
